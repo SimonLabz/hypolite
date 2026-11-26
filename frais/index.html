@@ -1256,32 +1256,50 @@ function getSchLRate(mdpPct,is30){
 }
 
 // ─── TAX ADJUSTMENT ──────────────────────────────────────────────────────────
+// Municipal taxes: 4 equal instalments, assumed due on these dates [month 1-12, day]. The seller has paid the
+// instalments already due; the adjustment is what they paid minus their share of the year up to the deed date.
+// Positive: the buyer reimburses the seller. Negative: credit to the buyer, who pays the remaining instalments.
+const TAX_DUE=[[3,1],[5,1],[7,1],[9,1]];
+
+function municAt(annual,y,m,d){
+  const day=(yy,mm,dd)=>Date.UTC(yy,mm-1,dd)/86400000;
+  const today=day(y,m,d);
+  const elapsed=(today-day(y,1,1))/(day(y+1,1,1)-day(y,1,1));   // seller's share of the year
+  const paidCount=TAX_DUE.filter(([mm,dd])=>day(y,mm,dd)<=today).length;
+  return{adj:annual*(paidCount/TAX_DUE.length-elapsed),paidCount,elapsed};
+}
+
 function getTaxAdj(evalMuni,taxRate,dateActe){
   // taxRate as decimal e.g. 0.0070
   const annualMunic=evalMuni*taxRate;
   const annualScol=annualMunic*.10;
   if(!dateActe){
-    // No date: return min(0)/max(full year) range — buyer pays rest of year
-    return{
-      municMin:0,municMax:annualMunic,
-      scolMin:0,scolMax:annualScol,
-      hasDate:false
-    };
+    // No date: lowest and highest municipal adjustment over a whole year
+    const y=new Date().getFullYear();
+    let municMin=0,municMax=0;
+    for(let i=1;i<=366;i++){
+      const t=new Date(Date.UTC(y,0,i));
+      if(t.getUTCFullYear()!==y) break;
+      const a=municAt(annualMunic,y,t.getUTCMonth()+1,t.getUTCDate()).adj;
+      municMin=Math.min(municMin,a); municMax=Math.max(municMax,a);
+    }
+    return{municMin,municMax,scolMin:0,scolMax:annualScol,hasDate:false};
   }
-  const d=new Date(dateActe);
-  const yr=d.getFullYear();
-  const startOfYear=new Date(yr,0,1);
-  const endOfYear=new Date(yr,11,31);
-  const totalDays=(endOfYear-startOfYear)/86400000+1;
-  const daysRemaining=(endOfYear-d)/86400000;
-  const fraction=Math.max(0,Math.min(1,daysRemaining/totalDays));
+  const[y,m,d]=dateActe.split('-').map(Number);   // read as a local calendar date (no UTC shift)
+  const r=municAt(annualMunic,y,m,d);
+  const remaining=TAX_DUE.length-r.paidCount;
+  const scolFraction=1-r.elapsed;
   return{
-    munic:annualMunic*fraction,
-    scol:annualScol*fraction,
-    fraction,
+    munic:r.adj,
+    scol:annualScol*scolFraction,
+    paidCount:r.paidCount,
+    remaining,
+    remainingAmount:annualMunic*remaining/TAX_DUE.length,
     hasDate:true
   };
 }
+
+function fmtSigned(n){const r=Math.round(n);return r<0?'– '+fmtDol(-r):fmtDol(r||0);}
 
 // ─── MAIN CALC ───────────────────────────────────────────────────────────────
 function calc(){
@@ -1422,14 +1440,15 @@ function calc(){
   if(taxAdj){
     taxNote.style.display='block';
     if(taxAdj.hasDate){
-      const pct=Math.round(taxAdj.fraction*100);
-      document.getElementById('taxAdjAmount').textContent=fmtDol(taxAdj.munic);
-      document.getElementById('taxAdjSub').textContent=`${pct} % de l'année restante — taux ~${(taxRate*100).toFixed(2)} % (estimé)`;
+      const sens=Math.round(taxAdj.munic)<0?'Crédit en votre faveur':'Remboursement au vendeur';
+      document.getElementById('taxAdjAmount').textContent=fmtSigned(taxAdj.munic);
+      document.getElementById('taxAdjSub').textContent=`${sens} — versements échus : ${taxAdj.paidCount} sur 4 — taux ~${(taxRate*100).toFixed(2)} % (estimé)`
+        +(taxAdj.remaining?` — à payer à la ville après l'achat : ${fmtDol(taxAdj.remainingAmount)}`:'');
       document.getElementById('scolAdjAmount').textContent=fmtDol(taxAdj.scol);
       document.getElementById('scolAdjSub').textContent=`~10 % des taxes munic. (estimé)`;
     } else {
-      document.getElementById('taxAdjAmount').textContent=fmtRange(taxAdj.municMin,taxAdj.municMax);
-      document.getElementById('taxAdjSub').textContent=`Selon la date — taux ~${(taxRate*100).toFixed(2)} % (estimé)`;
+      document.getElementById('taxAdjAmount').textContent=`${fmtSigned(taxAdj.municMin)} à ${fmtSigned(taxAdj.municMax)}`;
+      document.getElementById('taxAdjSub').textContent=`Selon la date (4 versements) — taux ~${(taxRate*100).toFixed(2)} % (estimé)`;
       document.getElementById('scolAdjAmount').textContent=fmtRange(taxAdj.scolMin,taxAdj.scolMax);
       document.getElementById('scolAdjSub').textContent='~10 % des taxes munic. (estimé)';
     }
@@ -1778,8 +1797,12 @@ const I18N = (function(){
     [/^RPV : (.+) — max 80 %$/, 'LTV: $1 — max 80 %'],
     [/^⚠️ RPV (.+) avec consolidation — maximum 80 % \(réduire le montant ou les dettes\)$/, '⚠️ LTV $1 with consolidation — maximum 80 % (reduce the amount or the debts)'],
     [/^⚠️ RPV (.+) — maximum 80 %(.*)$/, '⚠️ LTV $1 — maximum 80 %$2'],
-    [/^(.+) % de l'année restante — taux ~(.+) % \(estimé\)$/, '$1 % of the year remaining — rate ~$2 % (estimate)'],
-    [/^Selon la date — taux ~(.+) % \(estimé\)$/, 'Depends on the date — rate ~$1 % (estimate)'],
+    [/^Remboursement au vendeur — versements échus : (\d) sur 4 — taux ~(.+?) % \(estimé\) — à payer à la ville après l'achat : (.+)$/, 'Reimbursement to the seller — instalments due: $1 of 4 — rate ~$2 % (estimate) — to pay the city after the purchase: $3'],
+    [/^Crédit en votre faveur — versements échus : (\d) sur 4 — taux ~(.+?) % \(estimé\) — à payer à la ville après l'achat : (.+)$/, 'Credit in your favour — instalments due: $1 of 4 — rate ~$2 % (estimate) — to pay the city after the purchase: $3'],
+    [/^Remboursement au vendeur — versements échus : (\d) sur 4 — taux ~(.+) % \(estimé\)$/, 'Reimbursement to the seller — instalments due: $1 of 4 — rate ~$2 % (estimate)'],
+    [/^Crédit en votre faveur — versements échus : (\d) sur 4 — taux ~(.+) % \(estimé\)$/, 'Credit in your favour — instalments due: $1 of 4 — rate ~$2 % (estimate)'],
+    [/^Selon la date \(4 versements\) — taux ~(.+) % \(estimé\)$/, 'Depends on the date (4 instalments) — rate ~$1 % (estimate)'],
+    [/^(.+ \$) à (.+ \$)$/, '$1 to $2'],
     [/^36 % × (.+) \(TPS 5 %\)$/, '36 % × $1 (GST 5 %)'],
     [/^36 % × (.+) \(TVQ 9,975 %\)$/, '36 % × $1 (QST 9,975 %)'],
     [/^Réduction progressive \((.+)\) — max (.+)$/, 'Phase-out ($1) — max $2'],

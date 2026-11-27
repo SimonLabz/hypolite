@@ -1256,17 +1256,34 @@ function getSchLRate(mdpPct,is30){
 }
 
 // ─── TAX ADJUSTMENT ──────────────────────────────────────────────────────────
-// Municipal taxes: 4 equal instalments, assumed due on these dates [month 1-12, day]. The seller has paid the
-// instalments already due; the adjustment is what they paid minus their share of the year up to the deed date.
-// Positive: the buyer reimburses the seller. Negative: credit to the buyer, who pays the remaining instalments.
-const TAX_DUE=[[3,1],[5,1],[7,1],[9,1]];
+// Both taxes are paid in equal instalments, assumed due on these dates [month 1-12, day]. The seller has paid
+// the instalments already due; the adjustment is what they paid minus their share of the tax year up to the deed
+// date. Positive: the buyer reimburses the seller. Negative: credit to the buyer, who pays the remaining instalments.
+// Municipal year: January 1 to December 31. School year: July 1 to June 30.
+const MUNIC_TAX={startMonth:1,due:[[3,1],[5,1],[7,1],[9,1]]};
+const SCHOOL_TAX={startMonth:7,due:[[8,15],[11,15]]};
 
-function municAt(annual,y,m,d){
+function taxAt(tax,annual,y,m,d){
   const day=(yy,mm,dd)=>Date.UTC(yy,mm-1,dd)/86400000;
   const today=day(y,m,d);
-  const elapsed=(today-day(y,1,1))/(day(y+1,1,1)-day(y,1,1));   // seller's share of the year
-  const paidCount=TAX_DUE.filter(([mm,dd])=>day(y,mm,dd)<=today).length;
-  return{adj:annual*(paidCount/TAX_DUE.length-elapsed),paidCount,elapsed};
+  const y0=m>=tax.startMonth?y:y-1;                           // calendar year in which this tax year began
+  const begin=day(y0,tax.startMonth,1);
+  const elapsed=(today-begin)/(day(y0+1,tax.startMonth,1)-begin);   // seller's share of the tax year
+  const paidCount=tax.due.filter(([mm,dd])=>day(mm>=tax.startMonth?y0:y0+1,mm,dd)<=today).length;
+  const remaining=tax.due.length-paidCount;
+  return{adj:annual*(paidCount/tax.due.length-elapsed),paidCount,remaining,remainingAmount:annual*remaining/tax.due.length};
+}
+
+function taxRange(tax,annual){
+  // No date: lowest and highest adjustment over a whole year
+  const y=new Date().getFullYear();
+  let min=0,max=0;
+  for(let i=1;i<=366;i++){
+    const t=new Date(Date.UTC(y,0,i));
+    const a=taxAt(tax,annual,t.getUTCFullYear(),t.getUTCMonth()+1,t.getUTCDate()).adj;
+    min=Math.min(min,a); max=Math.max(max,a);
+  }
+  return{min,max};
 }
 
 function getTaxAdj(evalMuni,taxRate,dateActe){
@@ -1274,29 +1291,12 @@ function getTaxAdj(evalMuni,taxRate,dateActe){
   const annualMunic=evalMuni*taxRate;
   const annualScol=annualMunic*.10;
   if(!dateActe){
-    // No date: lowest and highest municipal adjustment over a whole year
-    const y=new Date().getFullYear();
-    let municMin=0,municMax=0;
-    for(let i=1;i<=366;i++){
-      const t=new Date(Date.UTC(y,0,i));
-      if(t.getUTCFullYear()!==y) break;
-      const a=municAt(annualMunic,y,t.getUTCMonth()+1,t.getUTCDate()).adj;
-      municMin=Math.min(municMin,a); municMax=Math.max(municMax,a);
-    }
-    return{municMin,municMax,scolMin:0,scolMax:annualScol,hasDate:false};
+    const mu=taxRange(MUNIC_TAX,annualMunic),sc=taxRange(SCHOOL_TAX,annualScol);
+    return{municMin:mu.min,municMax:mu.max,scolMin:sc.min,scolMax:sc.max,hasDate:false};
   }
   const[y,m,d]=dateActe.split('-').map(Number);   // read as a local calendar date (no UTC shift)
-  const r=municAt(annualMunic,y,m,d);
-  const remaining=TAX_DUE.length-r.paidCount;
-  const scolFraction=1-r.elapsed;
-  return{
-    munic:r.adj,
-    scol:annualScol*scolFraction,
-    paidCount:r.paidCount,
-    remaining,
-    remainingAmount:annualMunic*remaining/TAX_DUE.length,
-    hasDate:true
-  };
+  const mu=taxAt(MUNIC_TAX,annualMunic,y,m,d),sc=taxAt(SCHOOL_TAX,annualScol,y,m,d);
+  return{munic:mu.adj,scol:sc.adj,mu,sc,hasDate:true};
 }
 
 function fmtSigned(n){const r=Math.round(n);return r<0?'– '+fmtDol(-r):fmtDol(r||0);}
@@ -1440,17 +1440,19 @@ function calc(){
   if(taxAdj){
     taxNote.style.display='block';
     if(taxAdj.hasDate){
-      const sens=Math.round(taxAdj.munic)<0?'Crédit en votre faveur':'Remboursement au vendeur';
+      const sens=n=>Math.round(n)<0?'Crédit en votre faveur':'Remboursement au vendeur';
+      const mu=taxAdj.mu,sc=taxAdj.sc;
       document.getElementById('taxAdjAmount').textContent=fmtSigned(taxAdj.munic);
-      document.getElementById('taxAdjSub').textContent=`${sens} — versements échus : ${taxAdj.paidCount} sur 4 — taux ~${(taxRate*100).toFixed(2)} % (estimé)`
-        +(taxAdj.remaining?` — à payer à la ville après l'achat : ${fmtDol(taxAdj.remainingAmount)}`:'');
-      document.getElementById('scolAdjAmount').textContent=fmtDol(taxAdj.scol);
-      document.getElementById('scolAdjSub').textContent=`~10 % des taxes munic. (estimé)`;
+      document.getElementById('taxAdjSub').textContent=`${sens(taxAdj.munic)} — versements échus : ${mu.paidCount} sur 4 — taux ~${(taxRate*100).toFixed(2)} % (estimé)`
+        +(mu.remaining?` — à payer à la ville après l'achat : ${fmtDol(mu.remainingAmount)}`:'');
+      document.getElementById('scolAdjAmount').textContent=fmtSigned(taxAdj.scol);
+      document.getElementById('scolAdjSub').textContent=`${sens(taxAdj.scol)} — versements scolaires échus : ${sc.paidCount} sur 2 — ~10 % des taxes munic. (estimé)`
+        +(sc.remaining?` — à payer au centre de services scolaire après l'achat : ${fmtDol(sc.remainingAmount)}`:'');
     } else {
       document.getElementById('taxAdjAmount').textContent=`${fmtSigned(taxAdj.municMin)} à ${fmtSigned(taxAdj.municMax)}`;
       document.getElementById('taxAdjSub').textContent=`Selon la date (4 versements) — taux ~${(taxRate*100).toFixed(2)} % (estimé)`;
-      document.getElementById('scolAdjAmount').textContent=fmtRange(taxAdj.scolMin,taxAdj.scolMax);
-      document.getElementById('scolAdjSub').textContent='~10 % des taxes munic. (estimé)';
+      document.getElementById('scolAdjAmount').textContent=`${fmtSigned(taxAdj.scolMin)} à ${fmtSigned(taxAdj.scolMax)}`;
+      document.getElementById('scolAdjSub').textContent='Selon la date — année du 1er juillet au 30 juin — ~10 % des taxes munic. (estimé)';
     }
     taxLine.style.opacity='1';
     scolLine.style.opacity='1';
@@ -1459,6 +1461,7 @@ function calc(){
     document.getElementById('taxAdjAmount').textContent='Entrez l\'évaluation';
     document.getElementById('taxAdjSub').textContent='Facultatif — pour l\'ajustement de taxes';
     document.getElementById('scolAdjAmount').textContent='—';
+    document.getElementById('scolAdjSub').textContent='~10 % des taxes munic. — estimé';
     taxLine.style.opacity='0.5';
     scolLine.style.opacity='0.5';
   }
@@ -1801,6 +1804,11 @@ const I18N = (function(){
     [/^Crédit en votre faveur — versements échus : (\d) sur 4 — taux ~(.+?) % \(estimé\) — à payer à la ville après l'achat : (.+)$/, 'Credit in your favour — instalments due: $1 of 4 — rate ~$2 % (estimate) — to pay the city after the purchase: $3'],
     [/^Remboursement au vendeur — versements échus : (\d) sur 4 — taux ~(.+) % \(estimé\)$/, 'Reimbursement to the seller — instalments due: $1 of 4 — rate ~$2 % (estimate)'],
     [/^Crédit en votre faveur — versements échus : (\d) sur 4 — taux ~(.+) % \(estimé\)$/, 'Credit in your favour — instalments due: $1 of 4 — rate ~$2 % (estimate)'],
+    [/^Remboursement au vendeur — versements scolaires échus : (\d) sur 2 — ~10 % des taxes munic\. \(estimé\) — à payer au centre de services scolaire après l'achat : (.+)$/, 'Reimbursement to the seller — school instalments due: $1 of 2 — ~10% of municipal taxes (estimate) — to pay the school service centre after the purchase: $2'],
+    [/^Crédit en votre faveur — versements scolaires échus : (\d) sur 2 — ~10 % des taxes munic\. \(estimé\) — à payer au centre de services scolaire après l'achat : (.+)$/, 'Credit in your favour — school instalments due: $1 of 2 — ~10% of municipal taxes (estimate) — to pay the school service centre after the purchase: $2'],
+    [/^Remboursement au vendeur — versements scolaires échus : (\d) sur 2 — ~10 % des taxes munic\. \(estimé\)$/, 'Reimbursement to the seller — school instalments due: $1 of 2 — ~10% of municipal taxes (estimate)'],
+    [/^Crédit en votre faveur — versements scolaires échus : (\d) sur 2 — ~10 % des taxes munic\. \(estimé\)$/, 'Credit in your favour — school instalments due: $1 of 2 — ~10% of municipal taxes (estimate)'],
+    [/^Selon la date — année du 1er juillet au 30 juin — ~10 % des taxes munic\. \(estimé\)$/, 'Depends on the date — school year July 1 to June 30 — ~10% of municipal taxes (estimate)'],
     [/^Selon la date \(4 versements\) — taux ~(.+) % \(estimé\)$/, 'Depends on the date (4 instalments) — rate ~$1 % (estimate)'],
     [/^(.+ \$) à (.+ \$)$/, '$1 to $2'],
     [/^36 % × (.+) \(TPS 5 %\)$/, '36 % × $1 (GST 5 %)'],

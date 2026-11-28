@@ -957,9 +957,9 @@ window.HY_CONFIG = window.HY_CONFIG || {
       <div class="line-item">
         <div>
           <div class="line-name">Évaluation (commandée par le prêteur)</div>
-          <div class="line-sub">Peut être à la charge de l'acheteur</div>
+          <div class="line-sub" id="evalFeeSub">Non facturée si le prêt est assuré (SCHL)</div>
         </div>
-        <div class="line-amount range">~500 $</div>
+        <div class="line-amount range" id="evalFeeAmount">~500 $</div>
       </div>
 
       <!-- Tax adjustment -->
@@ -1001,7 +1001,7 @@ window.HY_CONFIG = window.HY_CONFIG || {
         <span>Total estimé (frais comptant)</span>
         <span class="line-total-amount" id="totalCash">—</span>
       </div>
-      <div class="note" style="margin-top:8px;">La prime SCHL est ajoutée à votre prêt et n'est pas incluse dans le total comptant ci-dessus. Le total comptant exclut aussi les frais à fourchette (notaire, inspection, évaluation) — prévoir une marge.</div>
+      <div class="note" style="margin-top:8px;">Le total inclut la taxe de bienvenue, la TVQ sur la prime SCHL, le notaire, l'inspection, l'évaluation (prêt non assuré) et les ajustements de taxes (si l'évaluation municipale est saisie). Il n'inclut ni la mise de fonds ni la prime SCHL, ajoutée à votre prêt.</div>
     </div>
 
     <!-- Optional items -->
@@ -1341,11 +1341,14 @@ function calc(){
 
   // Mise de fonds hint
   const mdpHint=document.getElementById('miseHint');
-  if(mdpPct>0&&mdpPct<5){
-    mdpHint.textContent='⚠️ Mise de fonds minimale : 5 %';
+  // 5 % des premiers 500 000 $, 10 % de l'excédent ; 20 % à partir de 1 500 000 $
+  const minDol=prix>=1500000?prix*0.20:Math.min(prix,500000)*0.05+Math.max(0,prix-500000)*0.10;
+  const underMin=mdpPct>0&&miseDol<minDol-0.5;
+  if(underMin){
+    mdpHint.textContent=`⚠️ Minimum ${fmt(minDol/prix*100,1)} % (${fmtDol(minDol)}) pour ce prix`;
     mdpHint.style.color='var(--red)';
   } else if(mdpPct>=5&&mdpPct<10){
-    mdpHint.textContent=`${fmt(mdpPct,1)} % — SCHL requis (min. 5 %)`;
+    mdpHint.textContent=prix>500000?`${fmt(mdpPct,1)} % — SCHL requis`:`${fmt(mdpPct,1)} % — SCHL requis (min. 5 %)`;
     mdpHint.style.color='var(--muted)';
   } else if(mdpPct>=10&&mdpPct<20){
     mdpHint.textContent=`${fmt(mdpPct,1)} % — SCHL requis`;
@@ -1354,7 +1357,8 @@ function calc(){
     mdpHint.textContent=`${fmt(mdpPct,1)} % — Pas de SCHL`;
     mdpHint.style.color='var(--green)';
   } else {
-    mdpHint.textContent='≥ 5 % du prix d\'achat';
+    mdpHint.textContent=prix>=1500000?'Minimum 20 % pour prix ≥ 1,5 M$'
+      :prix>500000?'5 % des premiers 500 000 $ + 10 % de l\'excédent':'≥ 5 % du prix d\'achat';
     mdpHint.style.color='var(--muted)';
   }
 
@@ -1399,7 +1403,7 @@ function calc(){
   const mn=document.getElementById('maisonNeuve').checked;
   updateAmortToggle(pa,mn,mdpPct);
   const is30=amortAns===30&&(pa||mn||mdpPct>=20)&&prix<=1500000;
-  const needsSchl=mdpPct>0&&mdpPct<20;
+  const needsSchl=mdpPct>0&&mdpPct<20&&prix<1500000&&!underMin;   // no insurance below the minimum or at 1.5 M$+
   const schlRate=needsSchl?getSchLRate(mdpPct,is30):null;
   const pret=prix-miseDol;
   const schlPrime=schlRate?pret*schlRate:0;
@@ -1417,9 +1421,9 @@ function calc(){
     document.getElementById('sb4').textContent=fmtDol(schlPrime);
     document.getElementById('tvqLine').hidden=false;
     document.getElementById('tvqAmount').textContent=fmtDol(tvq);
-  } else if(prix>1500000){
+  } else if(underMin||(prix>=1500000&&mdpPct<20)){
     document.getElementById('schlAmount').textContent='N/A';
-    document.getElementById('schlSub').textContent='Prix > 1 500 000 $ — assurance non disponible';
+    document.getElementById('schlSub').textContent=underMin?'Mise de fonds sous le minimum':'Prix ≥ 1 500 000 $ — assurance non disponible';
     document.getElementById('schlBlock').hidden=true;
     document.getElementById('tvqLine').hidden=true;
   } else {
@@ -1500,7 +1504,7 @@ function calc(){
   const optExtra = optDemen + optAmeub;
 
   // Cash total = txb (net of credit) + TVQ + munic adj + scol adj + optional extras
-  const cashMin=txbTotal-credNet+tvq+(taxAdj&&!taxAdj.hasDate?taxAdj.municMin+taxAdj.scolMin:0)+optExtra;
+  const cashMin=txbTotal-credNet+tvq+(taxAdj?(taxAdj.hasDate?taxAdj.munic+taxAdj.scol:taxAdj.municMin+taxAdj.scolMin):0)+optExtra;
   const cashMax=txbTotal-credNet+tvq+taxAdjMunic+taxAdjScol+optExtra;
 
   // Show optional line items in breakdown when filled
@@ -1511,15 +1515,18 @@ function calc(){
   optAmeubLine.hidden = optAmeub <= 0;
   if (optAmeub > 0) document.getElementById('optAmeubAmt').textContent = fmtDol(optAmeub);
 
-  // Hero: total includes fixed range items (notaire 1800-3000, insp ~1000, eval ~500)
-  const heroMin=cashMin+1800+1000+500;
-  const heroMax=cashMax+3000+1000+500;
-  document.getElementById('heroTotal').textContent=fmtRange(heroMin,heroMax);
-  document.getElementById('heroSub').textContent='Excluant la prime SCHL (ajoutée au prêt)';
+  // Appraisal: not charged to the buyer on a CMHC-insured file
+  const evalFee=needsSchl?0:500;
+  document.getElementById('evalFeeAmount').textContent=needsSchl?'0 $':'~500 $';
+  document.getElementById('evalFeeSub').textContent=needsSchl?'Non facturée — prêt assuré (SCHL)'
+    :(mdpPct>0?'Prêt non assuré — à la charge de l\'acheteur':'Non facturée si le prêt est assuré (SCHL)');
 
-  // Cash line total (variable items only: txb-credit, tvq, tax adj)
-  document.getElementById('totalCash').textContent=
-    taxAdj&&!taxAdj.hasDate?fmtRange(cashMin,cashMax):fmtDol(Math.round(cashMax));
+  // Cash total = variable items + notary (1 800-3 000) + inspection (1 000) + appraisal when it applies
+  const totalMin=cashMin+1800+1000+evalFee;
+  const totalMax=cashMax+3000+1000+evalFee;
+  document.getElementById('heroTotal').textContent=fmtRange(totalMin,totalMax);
+  document.getElementById('heroSub').textContent='Excluant la prime SCHL (ajoutée au prêt)';
+  document.getElementById('totalCash').textContent=fmtRange(totalMin,totalMax);
 
   show('resultsAchat');
 }
@@ -1565,7 +1572,7 @@ const I18N = (function(){
     
     
     
-    /*HY-PRINT-STRINGS*/ "Courtier hypothécaire — Planiprêt":"Mortgage broker — Planiprêt", "Total estimé":"Estimated total", "Estimation à titre indicatif. Les taux, les conditions et les critères d'approbation varient selon le prêteur. Les taux sont capitalisés semi-annuellement (norme canadienne).":"Estimate only. Rates, conditions and approval criteria vary by lender. Rates are compounded semi-annually (Canadian standard).", "Estimation à titre indicatif. Les honoraires notariaux, l'inspection et l'évaluation sont des estimés. Les taxes (droits de mutation, TVQ, ajustements) varient selon la municipalité et la date de l'acte.":"Estimate only. Notary fees, inspection and appraisal are estimates. Taxes (transfer duties, QST, adjustments) vary by municipality and closing date.", "Calculateur à titre indicatif — les montants réels peuvent varier.":"Indicative calculator — actual amounts may vary.", "Simon Labrecque, courtier hypothécaire, Planiprêt #234768":"Simon Labrecque, mortgage broker, Planiprêt #234768", /*/HY-PRINT-STRINGS*/
+    /*HY-PRINT-STRINGS*/ "Le total inclut le notaire, l'inspection, l'évaluation s'il y a lieu et les ajustements de taxes saisis. Il n'inclut ni la mise de fonds ni la prime SCHL, ajoutée au prêt.":"The total includes the notary, inspection, appraisal when it applies and the property-tax adjustments entered. It does not include the down payment or the CMHC premium, which is added to the loan.", "Courtier hypothécaire — Planiprêt":"Mortgage broker — Planiprêt", "Total estimé":"Estimated total", "Estimation à titre indicatif. Les taux, les conditions et les critères d'approbation varient selon le prêteur. Les taux sont capitalisés semi-annuellement (norme canadienne).":"Estimate only. Rates, conditions and approval criteria vary by lender. Rates are compounded semi-annually (Canadian standard).", "Estimation à titre indicatif. Les honoraires notariaux, l'inspection et l'évaluation sont des estimés. Les taxes (droits de mutation, TVQ, ajustements) varient selon la municipalité et la date de l'acte.":"Estimate only. Notary fees, inspection and appraisal are estimates. Taxes (transfer duties, QST, adjustments) vary by municipality and closing date.", "Calculateur à titre indicatif — les montants réels peuvent varier.":"Indicative calculator — actual amounts may vary.", "Simon Labrecque, courtier hypothécaire, Planiprêt #234768":"Simon Labrecque, mortgage broker, Planiprêt #234768", /*/HY-PRINT-STRINGS*/
     /*HY-NAV-STRINGS*/
     'Pour qui':'Who it\'s for','Comment ça marche':'How it works','À propos':'About',
     'Calculatrice hypothécaire':'Mortgage calculator','Calculateur d\'équité':'Equity calculator',
@@ -1695,7 +1702,10 @@ const I18N = (function(){
     'Déménagement':'Moving','Votre estimation':'Your estimate','Ameublement / peinture':'Furniture / painting',
     'Votre estimation — ajouté au total si renseigné':'Your estimate — added to the total when filled in',
     'Total estimé (frais comptant)':'Estimated total (cash costs)',
-    'La prime SCHL est ajoutée à votre prêt et n\'est pas incluse dans le total comptant ci-dessus. Le total comptant exclut aussi les frais à fourchette (notaire, inspection, évaluation) — prévoir une marge.':'The CMHC premium is added to your loan and is not included in the cash total above. The cash total also leaves out the ranged fees (notary, inspection, appraisal) — leave yourself a buffer.',
+    'Le total inclut la taxe de bienvenue, la TVQ sur la prime SCHL, le notaire, l\'inspection, l\'évaluation (prêt non assuré) et les ajustements de taxes (si l\'évaluation municipale est saisie). Il n\'inclut ni la mise de fonds ni la prime SCHL, ajoutée à votre prêt.':'The total includes the welcome tax, QST on the CMHC premium, notary, inspection, appraisal (uninsured loan) and property-tax adjustments (when the municipal assessment is entered). It does not include the down payment or the CMHC premium, which is added to your loan.',
+    'Non facturée si le prêt est assuré (SCHL)':'Not charged when the loan is CMHC-insured',
+    'Non facturée — prêt assuré (SCHL)':'Not charged — CMHC-insured loan',
+    'Prêt non assuré — à la charge de l\'acheteur':'Uninsured loan — paid by the buyer',
     'Frais optionnels à considérer':'Optional costs to consider',
     'Assurance titre':'Title insurance','Protection contre les vices de titre — souvent exigée par le prêteur':'Protection against title defects — often required by the lender',
     'Testament & mandat d\'inaptitude':'Will & protection mandate','Fortement recommandés lors d\'un premier achat':'Strongly recommended for a first purchase',
@@ -1725,7 +1735,8 @@ const I18N = (function(){
     'Montréal — 7 tranches 2026':'Montreal — 7 brackets, 2026','Laval — 4 tranches 2026':'Laval — 4 brackets, 2026',
     'Entrez la mise de fonds':'Enter the down payment','Aucune':'None',
     'Mise de fonds ≥ 20 % — pas d\'assurance requise':'Down payment ≥ 20% — no insurance required',
-    'Prix > 1 500 000 $ — assurance non disponible':'Price > $1,500,000 — insurance not available',
+    'Prix ≥ 1 500 000 $ — assurance non disponible':'Price ≥ $1,500,000 — insurance not available',
+    'Mise de fonds sous le minimum':'Down payment below the minimum',
     'Entrez l\'évaluation':'Enter the assessment',
     'Prix > 450 000 $ — aucun remboursement TPS':'Price > $450,000 — no GST rebate',
     'Prix > 300 000 $ — aucun remboursement TVQ':'Price > $300,000 — no QST rebate',
@@ -1761,7 +1772,8 @@ const I18N = (function(){
     'Économie en intérêts vs mensuel':'Interest saved vs monthly','Amortissement réduit de':'Amortization shortened by',
     'Le paiement bihebdomadaire accéléré équivaut à faire un 13e paiement mensuel par année, ce qui réduit votre amortissement d\'environ 2–4 ans.':'Accelerated bi-weekly payments amount to one extra monthly payment per year (13 instead of 12), which shortens your amortization by roughly 2–4 years.',
     'Les calculs sont à titre indicatif. Le taux réel sera déterminé par le prêteur selon votre dossier. Les taux hypothécaires au Canada sont capitalisés semi-annuellement.':'Calculations are for illustration only. The actual rate will be set by the lender based on your file. Canadian mortgage rates are compounded semi-annually.',
-    'Minimum 5 % du prix d\'achat':'Minimum 5% of the purchase price','Minimum 20 % pour prix ≥ 1 M$':'Minimum 20% for prices ≥ $1M',
+    'Minimum 5 % du prix d\'achat':'Minimum 5% of the purchase price','Minimum 20 % pour prix ≥ 1,5 M$':'Minimum 20% for prices ≥ $1.5M',
+    '5 % des premiers 500 000 $ + 10 % de l\'excédent':'5% of the first $500,000 + 10% of the rest',
     '30 ans : premiers acheteurs ou maison neuve seulement (avec SCHL)':'30 yrs: first-time buyers or new builds only (with CMHC)',
     '⚠️ 30 ans avec SCHL : réservé aux premiers acheteurs ou maison neuve':'⚠️ 30 yrs with CMHC: reserved for first-time buyers or new builds',
     '30 ans disponible — conventionnel (mise ≥ 20 %)':'30 yrs available — conventional (down payment ≥ 20%)',
@@ -1974,7 +1986,7 @@ function hySheet(eyebrow, sections, notes, disc){
 function doExportPDF() {
   const g = id => { const el = document.getElementById(id); return el ? el.textContent.trim() : '—'; };
   const S = []; let cur;
-  const sec = t => { const x = I18N.T(t); cur = {t: x.charAt(0) + x.slice(1).toLowerCase(), rows: []}; S.push(cur); };
+  const sec = t => { const x = I18N.T(t); cur = {t: (x.charAt(0) + x.slice(1).toLowerCase()).replace(/\b(schl|cmhc|tps|tvq|gst|qst)\b/gi, m => m.toUpperCase()), rows: []}; S.push(cur); };
   const row = (l, v, o) => { cur.rows.push({l: l ? I18N.T(l) : '', v: v, o: o || {}}); };
 
   sec('TRANSACTION');
@@ -2012,11 +2024,11 @@ function doExportPDF() {
   if (am && !am.hidden) row('Ameublement / peinture', g('optAmeubAmt'));
   row('Honoraires notariaux', I18N.T('1 800 $ – 3 000 $'));
   row('Inspection préachat', I18N.T('~ 1 000 $'));
-  row('Évaluation (commandée par le prêteur)', I18N.T('~ 500 $'));
+  row('Évaluation (commandée par le prêteur)', g('evalFeeAmount'));
 
   sec('TOTAL ESTIMÉ (FRAIS COMPTANT)');
   row('Total estimé', g('totalCash'), {big: true, gold: true});
-  hySheet(I18N.T('Résumé — Frais de transaction'), S, ['La prime SCHL est ajoutée au prêt et n’est pas incluse dans le total comptant.'], [
+  hySheet(I18N.T('Résumé — Frais de transaction'), S, ['Le total inclut le notaire, l’inspection, l’évaluation s’il y a lieu et les ajustements de taxes saisis. Il n’inclut ni la mise de fonds ni la prime SCHL, ajoutée au prêt.'], [
     'Estimation à titre indicatif. Les honoraires notariaux, l’inspection et l’évaluation sont des estimés. Les taxes (droits de mutation, TVQ, ajustements) varient selon la municipalité et la date de l’acte.',
     'Calculateur à titre indicatif — les montants réels peuvent varier.'
   ]);

@@ -967,9 +967,10 @@ function setPremierAcheteur(v) {
   calc();
 }
 
-// Minimum mise de fonds selon règles SCHL 2024
+// Minimum mise de fonds (règles du 15 décembre 2024) : 5 % des premiers 500 000 $, 10 % de l'excédent ;
+// achat assuré possible sous 1 500 000 $, sinon 20 %.
 function minMdpPct(prix) {
-  if (prix >= 1000000) return 20;
+  if (prix >= 1500000) return 20;
   if (prix > 500000) return (25000 + (prix - 500000) * 0.10) / prix * 100;
   return 5;
 }
@@ -1396,7 +1397,8 @@ function calc() {
     hint.textContent = `${fmt(mdpPct,1)} % — Conventionnel (pas de SCHL)`;
     hint.style.color = 'var(--green)';
   } else {
-    hint.textContent = prix >= 1000000 ? 'Minimum 20 % pour prix ≥ 1 M$' : 'Minimum 5 % du prix d\'achat';
+    hint.textContent = prix >= 1500000 ? 'Minimum 20 % pour prix ≥ 1,5 M$'
+      : prix > 500000 ? '5 % des premiers 500 000 $ + 10 % de l\'excédent' : 'Minimum 5 % du prix d\'achat';
     hint.style.color = 'var(--muted)';
   }
 
@@ -1811,7 +1813,8 @@ const I18N = (function(){
     'Économie en intérêts vs mensuel':'Interest saved vs monthly','Amortissement réduit de':'Amortization shortened by',
     'Le paiement bihebdomadaire accéléré équivaut à faire un 13e paiement mensuel par année, ce qui réduit votre amortissement d\'environ 2–4 ans.':'Accelerated bi-weekly payments amount to one extra monthly payment per year (13 instead of 12), which shortens your amortization by roughly 2–4 years.',
     'Les calculs sont à titre indicatif. Le taux réel sera déterminé par le prêteur selon votre dossier. Les taux hypothécaires au Canada sont capitalisés semi-annuellement.':'Calculations are for illustration only. The actual rate will be set by the lender based on your file. Canadian mortgage rates are compounded semi-annually.',
-    'Minimum 5 % du prix d\'achat':'Minimum 5% of the purchase price','Minimum 20 % pour prix ≥ 1 M$':'Minimum 20% for prices ≥ $1M',
+    'Minimum 5 % du prix d\'achat':'Minimum 5% of the purchase price','Minimum 20 % pour prix ≥ 1,5 M$':'Minimum 20% for prices ≥ $1.5M',
+    '5 % des premiers 500 000 $ + 10 % de l\'excédent':'5% of the first $500,000 + 10% of the rest',
     '30 ans : premiers acheteurs ou maison neuve seulement (avec SCHL)':'30 yrs: first-time buyers or new builds only (with CMHC)',
     '⚠️ 30 ans avec SCHL : réservé aux premiers acheteurs ou maison neuve':'⚠️ 30 yrs with CMHC: reserved for first-time buyers or new builds',
     '30 ans disponible — conventionnel (mise ≥ 20 %)':'30 yrs available — conventional (down payment ≥ 20%)',

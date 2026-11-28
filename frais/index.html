@@ -328,20 +328,23 @@ body{padding:0}
   body>*:not(#hySheet){display:none!important}
   #hySheet{display:flex!important;flex-direction:column;min-height:10.85in;color:#0d1f3c;font-family:'Montserrat',system-ui,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   #hySheet *{box-sizing:border-box}
-  .ps-head{background:#0d1f3c;color:#fff;padding:.34in .6in .24in;border-bottom:3px solid #d49f5e}
+  .ps-head{background:#0d1f3c;color:#fff;padding:.24in .6in .18in;border-bottom:3px solid #d49f5e}
   .ps-eye{font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:#d49f5e;font-weight:700}
   .ps-name{font-weight:800;font-size:26px;margin:6px 0 2px;color:#fff}
   .ps-role{font-size:12px;color:#c9d4e4}
   .ps-contact{margin-top:10px;font-size:11.5px;color:#fff;display:flex;gap:18px;flex-wrap:wrap}
-  .ps-body{flex:1;padding:.25in .6in .3in}
-  .ps-body h2{font-weight:700;font-size:14px;margin:20px 0 4px;padding-bottom:6px;border-bottom:1px solid #d49f5e;color:#0d1f3c;text-transform:none;letter-spacing:0}
+  .ps-body{flex:1;padding:.16in .6in .08in}
+  .ps-body h2{font-weight:700;font-size:13px;margin:11px 0 2px;padding-bottom:4px;border-bottom:1px solid #d49f5e;color:#0d1f3c;text-transform:none;letter-spacing:0}
   .ps-body h2:first-child{margin-top:0}
-  .ps-r{display:flex;justify-content:space-between;align-items:baseline;gap:20px;padding:4px 0;border-bottom:1px solid #ecdcc3;font-size:12px}
+  .ps-r{display:flex;justify-content:space-between;align-items:baseline;gap:20px;padding:2px 0;border-bottom:1px solid #ecdcc3;font-size:11px}
   .ps-r span{color:#41536b}.ps-r b{color:#0d1f3c;font-weight:700;text-align:right}
   .ps-r b.gold{color:#d49f5e}.ps-r b.red{color:#c0392b}.ps-r b.green{color:#1f8a4c}
-  .ps-r.big{padding:10px 0}.ps-r.big span{font-weight:700;color:#0d1f3c;font-size:13px}.ps-r.big b{font-size:24px}
+  .ps-r.big{padding:6px 0}.ps-r.big span{font-weight:700;color:#0d1f3c;font-size:13px}.ps-r.big b{font-size:24px}
+  .ps-conds{display:grid;grid-template-columns:1fr 1fr;column-gap:18px}
+  .ps-conds .ps-cond:nth-child(-n+2){grid-column:1/-1}
+  .ps-cond{margin:3px 0 0;font-size:9.5px;line-height:1.35;color:#41536b}
   .ps-note{margin:8px 0 0;font-size:10.5px;color:#41536b;font-style:italic}
-  .ps-disc{margin:22px .6in 0;background:#e8eef7;border-radius:8px;padding:11px 14px;font-size:10px;line-height:1.5;color:#41536b}
+  .ps-disc{margin:10px .6in 0;background:#e8eef7;border-radius:8px;padding:11px 14px;font-size:10px;line-height:1.5;color:#41536b}
   .ps-disc p{margin:0 0 6px}.ps-disc p:last-child{margin:0}
   .ps-foot{margin-top:0;background:#0d1f3c;color:#c9d4e4;padding:.18in .6in;font-size:10px;display:flex;justify-content:space-between;gap:20px}
   .ps-foot b{color:#fff;font-weight:600}
@@ -1583,7 +1586,7 @@ const I18N = (function(){
     
     
     
-    /*HY-PRINT-STRINGS*/ "La mise de fonds et la prime SCHL (ajoutée au prêt) ne sont pas comprises. La taxe de bienvenue est comptée nette du crédit premier acheteur, remboursé avec la déclaration de revenus.":"The down payment and the CMHC premium (added to the loan) are not included. The welcome tax is counted net of the first-time buyer credit, which is refunded with your income tax return.", "Le total inclut le notaire, l'inspection, l'évaluation s'il y a lieu et les ajustements de taxes saisis. Il n'inclut ni la mise de fonds ni la prime SCHL, ajoutée au prêt.":"The total includes the notary, inspection, appraisal when it applies and the property-tax adjustments entered. It does not include the down payment or the CMHC premium, which is added to the loan.", "Courtier hypothécaire — Planiprêt":"Mortgage broker — Planiprêt", "Total estimé":"Estimated total", "Estimation à titre indicatif. Les taux, les conditions et les critères d'approbation varient selon le prêteur. Les taux sont capitalisés semi-annuellement (norme canadienne).":"Estimate only. Rates, conditions and approval criteria vary by lender. Rates are compounded semi-annually (Canadian standard).", "Estimation à titre indicatif. Les honoraires notariaux et les autres frais sont des estimés. Les taxes (droits de mutation, TVQ, ajustements) varient selon la municipalité et la date de l'acte.":"Estimate only. Notary and other fees are estimates. Taxes (transfer duties, QST, adjustments) vary by municipality and closing date.", "Calculateur à titre indicatif — les montants réels peuvent varier.":"Indicative calculator — actual amounts may vary.", "Simon Labrecque, courtier hypothécaire, Planiprêt #234768":"Simon Labrecque, mortgage broker, Planiprêt #234768", /*/HY-PRINT-STRINGS*/
+    /*HY-PRINT-STRINGS*/ "Conditions d'admissibilité :":"Eligibility conditions:", "• Ne pas avoir été propriétaire d'une résidence principale au cours des 5 dernières années":"• Not have owned a principal residence in the last 5 years", "• Habiter la propriété comme résidence principale dans les 12 mois suivant l'achat":"• Live in the property as your principal residence within 12 months of the purchase", "• Prix d'achat de 1 000 000 $ ou moins (crédit de 0 $ au-dessus)":"• Purchase price of $1,000,000 or less (credit of $0 above that)", "• S'applique sur la portion remboursable de votre déclaration de revenus QC":"• Applies to the refundable portion of your QC income tax return", "Remboursement sur votre prochain rapport d'impôt provincial.":"Refunded with your next provincial income tax return.", "Crédit premier acheteur — 100 % des premiers 5 000 $":"First-time buyer credit — 100% of the first $5,000", "Crédit premier acheteur — 25 % du prochain 3 500 $":"First-time buyer credit — 25% of the next $3,500", "La mise de fonds et la prime SCHL (ajoutée au prêt) ne sont pas comprises. La taxe de bienvenue est comptée nette du crédit premier acheteur, remboursé avec la déclaration de revenus.":"The down payment and the CMHC premium (added to the loan) are not included. The welcome tax is counted net of the first-time buyer credit, which is refunded with your income tax return.", "Le total inclut le notaire, l'inspection, l'évaluation s'il y a lieu et les ajustements de taxes saisis. Il n'inclut ni la mise de fonds ni la prime SCHL, ajoutée au prêt.":"The total includes the notary, inspection, appraisal when it applies and the property-tax adjustments entered. It does not include the down payment or the CMHC premium, which is added to the loan.", "Courtier hypothécaire — Planiprêt":"Mortgage broker — Planiprêt", "Total estimé":"Estimated total", "Estimation à titre indicatif. Les taux, les conditions et les critères d'approbation varient selon le prêteur. Les taux sont capitalisés semi-annuellement (norme canadienne).":"Estimate only. Rates, conditions and approval criteria vary by lender. Rates are compounded semi-annually (Canadian standard).", "Estimation à titre indicatif. Les honoraires notariaux et les autres frais sont des estimés. Les taxes (droits de mutation, TVQ, ajustements) varient selon la municipalité et la date de l'acte.":"Estimate only. Notary and other fees are estimates. Taxes (transfer duties, QST, adjustments) vary by municipality and closing date.", "Calculateur à titre indicatif — les montants réels peuvent varier.":"Indicative calculator — actual amounts may vary.", "Simon Labrecque, courtier hypothécaire, Planiprêt #234768":"Simon Labrecque, mortgage broker, Planiprêt #234768", /*/HY-PRINT-STRINGS*/
     /*HY-NAV-STRINGS*/
     'Pour qui':'Who it\'s for','Comment ça marche':'How it works','À propos':'About',
     'Calculatrice hypothécaire':'Mortgage calculator','Calculateur d\'équité':'Equity calculator',
@@ -1989,6 +1992,7 @@ function hySheet(eyebrow, sections, notes, disc){
       row.appendChild(mk('b',o.gold?'gold':o.red?'red':o.green?'green':'',r.v));
       body.appendChild(row);
     });
+    if(s.n){var box=mk('div','ps-conds');s.n.forEach(function(n){box.appendChild(mk('p','ps-cond',T(n)))});body.appendChild(box)}
   });
   (notes||[]).forEach(function(n){body.appendChild(mk('p','ps-note',T(n)))});
   el.appendChild(body);
@@ -2011,11 +2015,31 @@ function doExportPDF() {
     const prixNum = parseFloat(prixInput.value.replace(/[\s ,]/g, ''));
     if (!isNaN(prixNum)) row('Prix d’achat', I18N.money(prixNum));
   }
+  if (g('txbAmount') !== '—') {
+    sec('TAXE DE BIENVENUE (DROITS DE MUTATION)');
+    row('Montant brut', g('txbAmount'), {red: true});
+    const creditEl = document.getElementById('creditBlock');
+    const credit = creditEl && !creditEl.hidden;
+    if (credit) {
+      row('Crédit premier acheteur — 100 % des premiers 5 000 $', g('cred1'));
+      row('Crédit premier acheteur — 25 % du prochain 3 500 $', g('cred2'));
+      if (!document.getElementById('phaseoutRow').hidden) row('Réduction progressive (> 750 000 $)', g('credPhaseout'), {red: true});
+      row('Remboursement net', g('credNet'), {green: true});
+    }
+    row('Taxe de bienvenue — net à payer', g('txbNetAmount'));
+    if (credit) cur.n = ['Remboursement sur votre prochain rapport d’impôt provincial.',
+      'Conditions d’admissibilité :',
+      '• Ne pas avoir été propriétaire d’une résidence principale au cours des 5 dernières années',
+      '• Habiter la propriété comme résidence principale dans les 12 mois suivant l’achat',
+      '• Prix d’achat de 1 000 000 $ ou moins (crédit de 0 $ au-dessus)',
+      '• S’applique sur la portion remboursable de votre déclaration de revenus QC'];
+  }
   const mnEl = document.getElementById('maisonneuveBlock');
-  if (mnEl && !mnEl.hidden) {
+  const rebates = [['Remboursement TPS fédéral', g('tpsRebateAmount')], ['Remboursement TVQ provincial', g('tvqRebateAmount')]]
+    .filter(r => r[1] !== 'N/A' && r[1] !== '—');   // nothing to print when no rebate applies
+  if (mnEl && !mnEl.hidden && rebates.length) {
     sec('REMBOURSEMENTS — MAISON NEUVE');
-    row('Remboursement TPS fédéral', '– ' + g('tpsRebateAmount'), {green: true});
-    row('Remboursement TVQ provincial', '– ' + g('tvqRebateAmount'), {green: true});
+    rebates.forEach(r => row(r[0], '– ' + r[1], {green: true}));
   }
   sec('FRAIS ESTIMÉS');
   if (g('txbNetAmount') !== '—') row('Taxe de bienvenue — net à payer', g('txbNetAmount'));

@@ -506,7 +506,7 @@ window.HY_CONFIG = window.HY_CONFIG || {
     btn.disabled=true;btn.textContent=isEn()?'Sending...':'Envoi en cours...';
     var data={noms:d.noms,courriel:d.courriel,telephone:d.telephone,projet:d.projet,notes:d.notes,
       detenues:'',visee:'',revenu:f.revenu.value,emprunteurs:f.emprunteurs.value,scenario:getSc(),consentement:true,
-      source:'hypolite.ca'+location.pathname+(src?'?src='+src:''),
+      source:'simonlabrecque.ca'+location.pathname+(src?'?src='+src:''),
       trigger:'hypotheque123go',timestamp:new Date().toISOString()};
     try{
       if(CFG.mode==='power-automate'||CFG.mode==='both'){
@@ -516,7 +516,7 @@ window.HY_CONFIG = window.HY_CONFIG || {
       show('done');
       if(CFG.mode==='email'){
         var subject=encodeURIComponent('hypotheque123go — '+data.noms);
-        var body=encodeURIComponent('Nouvelle demande depuis hypolite.ca ('+data.source+')\n\n'
+        var body=encodeURIComponent('Nouvelle demande depuis simonlabrecque.ca ('+data.source+')\n\n'
           +'— Nom : '+data.noms+'\n— Courriel : '+data.courriel+'\n— Cellulaire : '+data.telephone
           +'\n— Projet : '+(data.projet||'Non précisé')+'\n\n— Notes :\n'+(data.notes||'Aucune')+scText(data.scenario)
           +'\n\n--\nTrigger : '+data.trigger+'\nSoumis : '+data.timestamp);
@@ -865,7 +865,7 @@ window.HY_CONFIG = window.HY_CONFIG || {
 
   <footer>
     Calculateur à titre indicatif — taux capitalisés semi-annuellement (norme canadienne).<br>
-    <a href="/">hypolite.ca</a> · Simon Labrecque, courtier hypothécaire, Planiprêt #234768
+    <a href="/">simonlabrecque.ca</a> · Simon Labrecque, courtier hypothécaire, Planiprêt #234768
   </footer>
 </div>
 </main>
@@ -1787,8 +1787,8 @@ const I18N = (function(){
     'Habiter la propriété comme résidence principale dans les <strong>12 mois</strong> suivant l\'achat':'Live in the property as your principal residence within <strong>12 months</strong> of the purchase',
     'S\'applique sur la portion <em>remboursable</em> de votre déclaration de revenus QC':'Applies to the <em>refundable</em> portion of your QC income tax return',
     'Ces remboursements s\'appliquent si vous occupez la propriété comme <strong>résidence principale</strong>. La TPS/TVQ est généralement incluse dans le prix de vente du constructeur — les rebates réduisent votre coût net.':'These rebates apply if you occupy the property as your <strong>principal residence</strong>. GST/QST is usually included in the builder\'s sale price — the rebates reduce your net cost.',
-    'Calculateur à titre indicatif — les montants réels peuvent varier.<br> <a href="/">hypolite.ca</a> · Simon Labrecque, courtier hypothécaire, Planiprêt #234768':'For illustration only — actual amounts may vary.<br> <a href="/">hypolite.ca</a> · Simon Labrecque, mortgage broker, Planiprêt #234768',
-    'Calculateur à titre indicatif — taux capitalisés semi-annuellement (norme canadienne).<br> <a href="/">hypolite.ca</a> · Simon Labrecque, courtier hypothécaire, Planiprêt #234768':'For illustration only — rates compounded semi-annually (Canadian standard).<br> <a href="/">hypolite.ca</a> · Simon Labrecque, mortgage broker, Planiprêt #234768',
+    'Calculateur à titre indicatif — les montants réels peuvent varier.<br> <a href="/">simonlabrecque.ca</a> · Simon Labrecque, courtier hypothécaire, Planiprêt #234768':'For illustration only — actual amounts may vary.<br> <a href="/">simonlabrecque.ca</a> · Simon Labrecque, mortgage broker, Planiprêt #234768',
+    'Calculateur à titre indicatif — taux capitalisés semi-annuellement (norme canadienne).<br> <a href="/">simonlabrecque.ca</a> · Simon Labrecque, courtier hypothécaire, Planiprêt #234768':'For illustration only — rates compounded semi-annually (Canadian standard).<br> <a href="/">simonlabrecque.ca</a> · Simon Labrecque, mortgage broker, Planiprêt #234768',
     // ── calculateur ──
     'Calculateur hypothécaire':'Mortgage Calculator','Estimez votre paiement et le coût total de votre prêt':'Estimate your payment and the total cost of your loan',
     'Votre prêt':'Your loan','🏠 Achat':'🏠 Purchase','🔁 Refinancement':'🔁 Refinance',
@@ -1835,9 +1835,9 @@ const I18N = (function(){
     'AUTRES FRAIS ESTIMÉS':'OTHER ESTIMATED COSTS',
     'TOTAL ESTIMÉ (FRAIS COMPTANT)':'ESTIMATED TOTAL (CASH COSTS)',
     'La prime SCHL est ajoutée au prêt et n\'est pas incluse dans le total comptant.':'The CMHC premium is added to the loan and is not included in the cash total.',
-    'Calculateur à titre indicatif — les montants réels peuvent varier. hypolite.ca':'For illustration only — actual amounts may vary. hypolite.ca',
+    'Calculateur à titre indicatif — les montants réels peuvent varier. simonlabrecque.ca':'For illustration only — actual amounts may vary. simonlabrecque.ca',
     'Simon Labrecque, courtier hypothécaire, Planiprêt #234768':'Simon Labrecque, mortgage broker, Planiprêt #234768',
-    'Calculateur à titre indicatif — taux capitalisés semi-annuellement (norme canadienne). hypolite.ca':'For illustration only — rates compounded semi-annually (Canadian standard). hypolite.ca',
+    'Calculateur à titre indicatif — taux capitalisés semi-annuellement (norme canadienne). simonlabrecque.ca':'For illustration only — rates compounded semi-annually (Canadian standard). simonlabrecque.ca',
     'PARAMÈTRES DU PRÊT':'LOAN PARAMETERS','Mode':'Mode','Achat / Acquisition':'Purchase','PAIEMENTS':'PAYMENTS','Paiement':'Payment',
     'TERME':'TERM','COÛT TOTAL (AMORTISSEMENT COMPLET)':'TOTAL COST (FULL AMORTIZATION)','Total des intérêts':'Total interest',
     'IMPACT — FRÉQUENCE ACCÉLÉRÉE':'IMPACT — ACCELERATED PAYMENTS','CONSOLIDATION DE DETTES':'DEBT CONSOLIDATION'
@@ -2004,7 +2004,7 @@ function hySheet(eyebrow, sections, notes, disc){
   head.appendChild(mk('div','ps-eye',eyebrow));
   head.appendChild(mk('div','ps-name','Simon Labrecque'));
   head.appendChild(mk('div','ps-role',T('Courtier hypothécaire — Planiprêt')));
-  var ct=mk('div','ps-contact');['(514) 900-1720','slabrecque@planipret.com','hypolite.ca'].forEach(function(x){ct.appendChild(mk('span',null,x))});
+  var ct=mk('div','ps-contact');['(514) 900-1720','slabrecque@planipret.com','simonlabrecque.ca'].forEach(function(x){ct.appendChild(mk('span',null,x))});
   head.appendChild(ct);el.appendChild(head);
   var body=mk('div','ps-body');
   sections.forEach(function(s){
@@ -2090,7 +2090,7 @@ function pdfCta(doc, y, lm, rm) {
   doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(97, 108, 120);
   doc.text('Simon Labrecque · (514) 900-1720 · slabrecque@planipret.com', lm + 6, y + 15.5);
   doc.setTextColor(2, 78, 144);
-  doc.textWithLink('hypolite.ca', lm + 6, y + 21, {url: 'https://hypolite.ca/?src=pdf#intake'});
+  doc.textWithLink('simonlabrecque.ca', lm + 6, y + 21, {url: 'https://simonlabrecque.ca/?src=pdf#intake'});
 }
 let _pdfFocus = null;
 function exportPDF() {
